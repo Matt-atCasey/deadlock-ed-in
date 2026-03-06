@@ -1,4 +1,5 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
 
 
 @dataclass(frozen=True)
@@ -11,22 +12,44 @@ class ItemEvent:
     imbued_ability_id: int = 0
 
 
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Player:
+    account_id: int
+    player_slot: int | None = None
+    team: int | None = None
+    hero_id: int | None = None
+    assigned_lane: int | None = None
+    kills: int = 0
+    deaths: int = 0
+    assists: int = 0
+    net_worth: int = 0
+    item_events: tuple[ItemEvent, ...] = field(default_factory=tuple)
+
+
 class Match:
     def __init__(self, match_json: dict, account_id: int) -> None:
         self.match_json = match_json
         self.account_id = account_id
-        self.item_events = self._extract_item_events()
+        self.start_time = self._parse_time(self.match_json.get("start_time"))
+        self.player = self._extract_player()
+        self.item_events = self.player.item_events if self.player else tuple()
 
-    def _extract_item_events(self) -> list[ItemEvent]:
-        match_info = self.match_json.get("match_info", {})
-        players = match_info.get("players", []) or []
+    def _parse_time(self, time_str: str) -> datetime | None:
+        try:
+            return datetime.strptime(time_str, "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            return None
 
-        for player in players:
-            if player.get("account_id") != self.account_id:
+    def _extract_player(self) -> Player | None:
+        for p in self.match_json.get("players", []) or []:
+            if int(p.get("account_id") or 0) != self.account_id:
                 continue
 
-            events: list[ItemEvent] = []
-            for it in player.get("items", []) or []:
+            events = []
+            for it in p.get("items", []) or []:
                 events.append(
                     ItemEvent(
                         item_id=int(it.get("item_id", 0)),
@@ -37,6 +60,17 @@ class Match:
                         imbued_ability_id=int(it.get("imbued_ability_id", 0)),
                     )
                 )
-            return sorted(events, key=lambda e: e.game_time_s)
+            events.sort(key=lambda e: e.game_time_s)
 
-        return []
+            return Player(
+                account_id=self.account_id,
+                hero_id=p.get("hero_id"),
+                assigned_lane=p.get("assigned_lane"),
+                kills=int(p.get("kills") or 0),
+                deaths=int(p.get("deaths") or 0),
+                assists=int(p.get("assists") or 0),
+                net_worth=int(p.get("net_worth") or 0),
+                item_events=tuple(events),
+            )
+
+        return None
