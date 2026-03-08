@@ -44,7 +44,7 @@ def _save_cache(
 def check_cache(api, match_ids: list[int]) -> list[dict]:
     cache, missing = _load_cache(match_ids)
 
-    if missing:
+    if len(missing) > 1:
         fetched = api.get_matches_metadata_bulk(missing)
 
         for meta in fetched:

@@ -32,7 +32,7 @@ class DeadlockAPI:
         include_mid_boss: bool = False,
         include_player_info: bool = True,
         include_player_items: bool = True,
-        min_duration_s: int = 900,
+        min_duration_s: int = 0,
         order_by: str = "start_time",
     ) -> list[dict]:
 

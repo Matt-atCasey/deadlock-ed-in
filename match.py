@@ -33,13 +33,16 @@ class Match:
     def __init__(self, match_json: dict, account_id: int) -> None:
         self.match_json = match_json
         self.account_id = account_id
+        self.match_id = int(match_json.get("match_id", 0))
         self.start_time = self._parse_time(self.match_json.get("start_time"))
         self.player = self._extract_player()
         self.item_events = self.player.item_events if self.player else tuple()
 
     def _parse_time(self, time_str: str) -> datetime | None:
         try:
-            return datetime.strptime(time_str, "%Y-%m-%d %H:%M:%S")
+            return datetime.strptime(time_str, "%Y-%m-%d %H:%M:%S").replace(
+                tzinfo=timezone.utc
+            )
         except ValueError:
             return None
 

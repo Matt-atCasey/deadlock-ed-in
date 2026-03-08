@@ -52,7 +52,7 @@ class ItemRegistry:
             name=item_json.get("name", "Unknown Item"),
             cost=item_json.get("cost", 0),
             raw=item_json,
-            icon_url=item_json.get("image", ""),
+            icon_url=item_json.get("shop_image") or item_json.get("image", ""),
             type=item_json.get("type", ""),
         )
         self.items[item_id] = item
